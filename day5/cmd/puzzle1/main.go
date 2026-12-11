@@ -22,7 +22,6 @@ func main() {
 	if scanner.Err() != nil {
 		log.Fatal(scanner.Err())
 	}
-	// text = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 	buttons := make([][]rune, 0)
 	for part := range strings.SplitSeq(text, " ") {
 		button := strings.Trim(part, "[]")
