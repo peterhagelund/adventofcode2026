@@ -23,115 +23,87 @@ func main() {
 		log.Fatal(scanner.Err())
 	}
 	// text = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-	buttons := make([]string, 0)
+	buttons := make([][]rune, 0)
 	for part := range strings.SplitSeq(text, " ") {
 		button := strings.Trim(part, "[]")
-		buttons = append(buttons, button)
+		buttons = append(buttons, []rune(button))
 	}
-	values := make(map[string]bool)
-	values["0"] = true
-	for presses := 1; presses <= 3; presses++ {
-		buttonPressValues(buttons, values, presses)
-	}
+	values := make(map[int]bool)
+	values[0] = true
+	combination := make([][]rune, 0)
+	buttonPressValues(buttons, values, combination)
 	answer := 0
-	for k := range maps.Keys(values) {
-		value, err := strconv.Atoi(k)
-		if err != nil {
-			log.Fatal(err)
-		}
-		answer += value
+	for v := range maps.Keys(values) {
+		answer += v
 	}
 	fmt.Printf("answer = %d\n", answer)
 }
 
-func buttonPressValues(buttons []string, values map[string]bool, presses int) {
-	combinations := buttonPressCombinations(buttons, presses)
-	for _, combination := range combinations {
-		display := "0"
-		for _, button := range combination {
-			runes := []rune(button)
-			if len(button) == 1 {
-				display = digit(display, runes[0])
-			} else if runes[0] == '*' {
-				display = multiply(display, runes[1])
-			} else if runes[0] == '/' {
-				display = divide(display, runes[1])
-			} else if len(button) == 4 && runes[1] == '-' && runes[2] == '>' {
-				display = replace(display, runes[0], runes[3])
-			} else if button == "oct" {
-				display = oct(display)
-			} else if button == "bksp" {
-				display = bksp(display)
-			}
+func buttonPressValues(buttons [][]rune, values map[int]bool, current [][]rune) {
+	for _, button := range buttons {
+		combination := make([][]rune, len(current))
+		copy(combination, current)
+		combination = append(combination, button)
+		value := handleCombination(combination)
+		values[value] = true
+		if len(combination) < 3 {
+			buttonPressValues(buttons, values, combination)
 		}
-		values[display] = true
 	}
 }
 
-func digit(display string, d rune) string {
-	if display == "0" {
-		return string([]rune{d})
+func handleCombination(combination [][]rune) int {
+	value := 0
+	for _, button := range combination {
+		if len(button) == 1 {
+			value = digit(value, button[0])
+		} else if button[0] == '*' {
+			value = multiply(value, button[1])
+		} else if button[0] == '/' {
+			value = divide(value, button[1])
+		} else if len(button) == 4 && button[1] == '-' && button[2] == '>' {
+			value = replace(value, button[0], button[3])
+		} else if len(button) == 3 && button[0] == 'o' {
+			value = oct(value)
+		} else if len(button) == 4 && button[0] == 'b' {
+			value = bksp(value)
+		} else {
+			log.Fatal(fmt.Errorf("unknown button: '%v'", button))
+		}
 	}
-	return fmt.Sprintf("%s%c", display, d)
+	return value
 }
 
-func multiply(display string, d rune) string {
+func digit(value int, d rune) int {
+	return value*10 + int(d-'0')
+}
+
+func multiply(value int, d rune) int {
+	return value * int(d-'0')
+}
+
+func divide(value int, d rune) int {
+	return value / int(d-'0')
+}
+
+func replace(value int, old, new rune) int {
+	display := strings.ReplaceAll(fmt.Sprintf("%d", value), string(old), string(new))
 	value, err := strconv.Atoi(display)
 	if err != nil {
 		log.Fatal(err)
 	}
-	value = value * int(d-'0')
-	return fmt.Sprintf("%d", value)
+	return value
 }
 
-func divide(display string, d rune) string {
+func oct(value int) int {
+	display := strconv.FormatInt(int64(value), 8)
 	value, err := strconv.Atoi(display)
 	if err != nil {
 		log.Fatal(err)
 	}
-	value = value / int(d-'0')
-	return fmt.Sprintf("%d", value)
+	return value
 }
 
-func replace(display string, old, new rune) string {
-	return strings.ReplaceAll(display, string(old), string(new))
-}
-
-func oct(display string) string {
-	value, err := strconv.Atoi(display)
-	if err != nil {
-		log.Fatal(err)
-	}
-	return strconv.FormatInt(int64(value), 8)
-}
-
-func bksp(display string) string {
-	if len(display) == 1 {
-		return "0"
-	}
-	runes := []rune(display)
-	return string(runes[:len(runes)-1])
-}
-
-func buttonPressCombinations(buttons []string, presses int) [][]string {
-	var result [][]string
-	var current []string
-
-	var add func()
-	add = func() {
-		if len(current) == presses {
-			combo := make([]string, presses)
-			copy(combo, current)
-			result = append(result, combo)
-			return
-		}
-
-		for i := range len(buttons) {
-			current = append(current, buttons[i])
-			add()
-			current = current[:len(current)-1]
-		}
-	}
-	add()
-	return result
+func bksp(value int) int {
+	return value / 10
 }
