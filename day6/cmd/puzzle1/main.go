@@ -51,8 +51,8 @@ func main() {
 	}
 	corners := findCorners(g)
 	orthogonals := findOrthogonals(g, corners)
-	edgeMiddles := findMiddles(g, orthogonals)
-	answer := findMiddle(edgeMiddles)
+	middles := findMiddles(g, orthogonals)
+	answer := findMiddle(middles)
 	fmt.Printf("answer = %d\n", answer)
 }
 
