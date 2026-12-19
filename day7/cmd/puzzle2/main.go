@@ -75,9 +75,6 @@ func main() {
 	if scanner.Err() != nil {
 		log.Fatal(scanner.Err())
 	}
-	fmt.Println(len(ats))
-	fmt.Println(len(froms))
-	fmt.Println(len(betweens))
 	x, y := solve(ats, froms, betweens)
 	fmt.Printf("answer = %d, %d\n", x, y)
 }
@@ -104,7 +101,6 @@ func solve(ats []at, froms []from, betweens []between) (int, int) {
 	}
 	height := len(ats) + len(froms) + len(betweens)
 	width := len(vars)
-	fmt.Println(height, width)
 	A := mat.NewDense(height, width, nil)
 	B := mat.NewDense(height, 2, nil)
 	row := 0
